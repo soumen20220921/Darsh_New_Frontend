@@ -19,21 +19,24 @@ const CONTACTS = [
     id: 1,
     number: "6295061098",
     label: "Customer Support",
-    description: "For general questions and assistance",
+    numberLabel: "Helpline Number",
+    description: "For general questions, assistance and support",
     color: "#741522",
   },
   {
     id: 2,
     number: "8927370455",
     label: "Order Assistance",
-    description: "For orders, delivery and tracking",
+    numberLabel: "Booking Number",
+    description: "For bookings, order status, delivery and tracking",
     color: "#9B772B",
   },
   {
     id: 3,
     number: "9883277103",
     label: "General Enquiries",
-    description: "For products, sarees and enquiries",
+    numberLabel: "Booking Number",
+    description: "For saree bookings, product queries and general enquiries",
     color: "#168447",
   },
 ];
@@ -47,7 +50,6 @@ const WhatsAppChat = () => {
   const [message, setMessage] = useState(DEFAULT_MESSAGE);
   const [phoneError, setPhoneError] = useState("");
 
-  // Lock background scroll and support Escape while the dialog is open.
   useEffect(() => {
     if (!open || typeof document === "undefined") return undefined;
 
@@ -217,11 +219,11 @@ const WhatsAppChat = () => {
                             Contact our team
                           </h3>
                           <p className="mt-1 text-[11px] text-[#977e73]">
-                            Select a department to start WhatsApp.
+                            Choose a booking number or helpline number to contact us on WhatsApp.
                           </p>
                         </div>
                         <span className="shrink-0 rounded-full bg-[#e8f7ed] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-[#168447]">
-                          3 contacts
+                          1 Helpline · 2 Booking Numbers
                         </span>
                       </div>
 
@@ -249,6 +251,9 @@ const WhatsAppChat = () => {
                                 <p className="text-[9px] font-semibold uppercase tracking-[.13em] text-[#977e73]">
                                   {contact.label}
                                 </p>
+                                <p className="mt-1 text-[8px] font-bold uppercase tracking-[.16em] text-[#b18a2b]">
+                                  {contact.numberLabel}
+                                </p>
                                 <p className="mt-0.5 text-sm font-bold tracking-wide text-[#351216] sm:text-base">
                                   +91 {contact.number}
                                 </p>
@@ -260,7 +265,7 @@ const WhatsAppChat = () => {
                               <button
                                 type="button"
                                 onClick={() => handleChat(contact)}
-                                aria-label={`Chat on WhatsApp with ${contact.number}`}
+                                aria-label={`Chat on WhatsApp using ${contact.numberLabel}: ${contact.number}`}
                                 className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-2.5 text-[10px] font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#1DA851] hover:shadow-md active:scale-95 sm:px-4 sm:text-xs"
                               >
                                 <FaWhatsapp size={15} />

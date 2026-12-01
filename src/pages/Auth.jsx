@@ -30,6 +30,50 @@ const Auth = () => {
 
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordCopied, setPasswordCopied] = useState(false);
+
+  const handleCopyPassword = async () => {
+    const password = formData.password;
+
+    if (!password) {
+      setMessage({
+        text: "Enter your password before copying it.",
+        type: "error",
+      });
+      return;
+    }
+
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(password);
+      } else {
+        // Fallback for browsers where the Clipboard API is unavailable.
+        const temporaryInput = document.createElement("textarea");
+        temporaryInput.value = password;
+        temporaryInput.setAttribute("readonly", "");
+        temporaryInput.style.position = "fixed";
+        temporaryInput.style.opacity = "0";
+        temporaryInput.style.pointerEvents = "none";
+        document.body.appendChild(temporaryInput);
+        temporaryInput.select();
+        temporaryInput.setSelectionRange(0, temporaryInput.value.length);
+        const copied = document.execCommand("copy");
+        document.body.removeChild(temporaryInput);
+
+        if (!copied) {
+          throw new Error("Clipboard copy failed");
+        }
+      }
+
+      setPasswordCopied(true);
+      window.setTimeout(() => setPasswordCopied(false), 1800);
+    } catch {
+      setMessage({
+        text: "Could not copy the password. Please select and copy it manually.",
+        type: "error",
+      });
+    }
+  };
 
   const [formData, setFormData] = useState({
     name: "",
@@ -69,6 +113,7 @@ const Auth = () => {
     setIsLogin(loginMode);
     setMessage(null);
     setShowPassword(false);
+    setPasswordCopied(false);
 
   };
 
@@ -1353,7 +1398,7 @@ const Auth = () => {
                             border-[#d8cabe]
                             bg-white
                             pl-10
-                            pr-12
+                            pr-28
                             text-sm
                             text-[#4a1815]
                             outline-none
@@ -1367,36 +1412,46 @@ const Auth = () => {
                         />
 
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setShowPassword(
-                              !showPassword
-                            )
-                          }
-                          className="
-                            absolute
-                            right-3
-                            top-1/2
-                            -translate-y-1/2
-                            text-[#a99082]
-                            transition
-                            hover:text-[#741522]
-                          "
-                          aria-label={
-                            showPassword
-                              ? "Hide password"
-                              : "Show password"
-                          }
-                        >
-
-                          {showPassword ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
+                        <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
+                          {!isLogin && (
+                            <button
+                              type="button"
+                              onClick={handleCopyPassword}
+                              disabled={!formData.password}
+                              className="
+                                inline-flex min-h-9 items-center justify-center
+                                rounded-lg border border-[#d4ad54]/40
+                                bg-[#faf3e5] px-2.5
+                                text-[10px] font-bold text-[#741522]
+                                transition hover:bg-[#f3e8d2]
+                                active:scale-95
+                                disabled:cursor-not-allowed disabled:opacity-40
+                                sm:px-3 sm:text-xs
+                              "
+                              aria-label="Copy password"
+                            >
+                              {passwordCopied ? "Copied!" : "Copy"}
+                            </button>
                           )}
 
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((previous) => !previous)}
+                            className="
+                              flex h-9 w-9 items-center justify-center
+                              rounded-lg text-[#a99082] transition
+                              hover:bg-[#faf3e5] hover:text-[#741522]
+                              active:scale-95
+                            "
+                            aria-label={showPassword ? "Hide password" : "Show password"}
+                          >
+                            {showPassword ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
+                          </button>
+                        </div>
 
                       </div>
 

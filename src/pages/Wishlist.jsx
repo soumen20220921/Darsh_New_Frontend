@@ -65,6 +65,61 @@ const getProductCategory = (item) =>
   item?.subCategory ||
   "Handwoven Saree";
 
+
+const isProductAvailable = (product) => {
+  if (!product) return false;
+
+  if (
+    product.isAvailable === false ||
+    product.available === false ||
+    product.inStock === false
+  ) {
+    return false;
+  }
+
+  const stockValues = [
+    product.stock,
+    product.quantity,
+    product.availableStock,
+    product.stockQuantity,
+  ];
+
+  for (const value of stockValues) {
+    if (
+      value !== undefined &&
+      value !== null &&
+      value !== "" &&
+      Number.isFinite(Number(value)) &&
+      Number(value) <= 0
+    ) {
+      return false;
+    }
+  }
+
+  const status = String(
+    product.status ||
+      product.availability ||
+      product.stockStatus ||
+      ""
+  ).trim().toLowerCase();
+
+  if (
+    [
+      "out of stock",
+      "out-of-stock",
+      "unavailable",
+      "inactive",
+      "discontinued",
+      "sold out",
+      "sold-out",
+    ].includes(status)
+  ) {
+    return false;
+  }
+
+  return true;
+};
+
 const getRawImage = (item) =>
   item?.image ||
   item?.images?.[0] ||
@@ -243,6 +298,34 @@ const Wishlist = () => {
     [wishlist, updateWishlist]
   );
 
+  /*
+    Reconcile saved items with live stock after updateWishlist has
+    been initialized. This also cleans stale items from storage.
+  */
+  useEffect(() => {
+    if (!Array.isArray(allProduct) || allProduct.length === 0) {
+      return;
+    }
+
+    const availableItems = wishlist.filter((item) => {
+      const itemId = getProductId(item);
+      const liveProduct = allProduct.find(
+        (product) =>
+          String(product?._id || product?.id) === String(itemId)
+      );
+
+      return isProductAvailable(liveProduct || item);
+    });
+
+    if (availableItems.length !== wishlist.length) {
+      updateWishlist(availableItems);
+      toast.info(
+        "Unavailable sarees were removed from your wishlist.",
+        { theme: "dark" }
+      );
+    }
+  }, [allProduct, wishlist, updateWishlist]);
+
   const clearWishlist = () => {
     updateWishlist([]);
     setShowClearConfirm(false);
@@ -352,6 +435,15 @@ const Wishlist = () => {
         is older.
       */
       const source = liveProduct || item;
+
+      if (!isProductAvailable(source)) {
+        removeItem(productId, false);
+        toast.error(
+          "This saree is currently unavailable and has been removed from your wishlist.",
+          { theme: "dark" }
+        );
+        return;
+      }
 
       const title = getProductName(source);
       const price = getProductPrice(source);
@@ -889,6 +981,21 @@ const WishlistCard = ({
 
        
 
+
+        {/* INDIVIDUAL REMOVE — VISIBLE ON DESKTOP AND MOBILE */}
+        <button
+          type="button"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onRemove(id);
+          }}
+          aria-label={`Remove ${name} from wishlist`}
+          title="Remove from wishlist"
+          className="absolute right-2 top-2 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/70 bg-[#FFFDF8]/95 text-[#741522] shadow-md backdrop-blur-md transition hover:scale-105 hover:bg-[#741522] hover:text-white active:scale-95 sm:right-3 sm:top-3 sm:h-10 sm:w-10"
+        >
+          <Trash2 size={15} strokeWidth={1.8} />
+        </button>
 
         {/* DESKTOP / TABLET OVERLAY BAG ACTION */}
 

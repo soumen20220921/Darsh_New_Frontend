@@ -57,10 +57,16 @@ const reelsData = [
    SMALL HELPERS
    ============================================================ */
 
-const getYoutubeEmbedUrl = ({ video, muted, playing }) => {
+const getYoutubeEmbedUrl = (video) => {
   const separator = video.includes("?") ? "&" : "?";
+  const origin =
+    typeof window !== "undefined"
+      ? `&origin=${encodeURIComponent(window.location.origin)}`
+      : "";
 
-  return `${video}${separator}autoplay=${playing ? 1 : 0}&mute=${muted ? 0 :1}&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1`;
+  // Muted autoplay is permitted by most browsers. Audio is enabled after
+  // the visitor taps the visible sound control.
+  return `${video}${separator}autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1${origin}`;
 };
 
 const clampIndex = (index, length) => {
@@ -77,12 +83,12 @@ const Reels = () => {
   const [muted, setMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
   const [isTouching, setIsTouching] = useState(false);
   const [direction, setDirection] = useState(1);
 
   const sectionRef = useRef(null);
   const reelRef = useRef(null);
+  const iframeRef = useRef(null);
   const containerRef = useRef(null);
   const touchStartX = useRef(null);
   const wheelLock = useRef(false);
@@ -109,7 +115,8 @@ const Reels = () => {
   const goToReel = useCallback((index, navDirection = 1) => {
     setDirection(navDirection);
     setCurrentReel(clampIndex(index, reelsData.length));
-    setIsPlaying(false);
+    setMuted(true);
+    setIsPlaying(true);
   }, []);
 
   const handleNextReel = useCallback(() => {
@@ -124,13 +131,34 @@ const Reels = () => {
      MUTE / PLAY
      ========================================================== */
 
-  const toggleMute = useCallback(() => {
-    setMuted((prev) => !prev);
+  const sendYoutubeCommand = useCallback((func) => {
+    const frameWindow = iframeRef.current?.contentWindow;
+    if (!frameWindow) return;
+
+    frameWindow.postMessage(
+      JSON.stringify({ event: "command", func, args: [] }),
+      "*"
+    );
   }, []);
 
+  const toggleMute = useCallback(() => {
+    setMuted((previous) => {
+      const nextMuted = !previous;
+      sendYoutubeCommand(nextMuted ? "mute" : "unMute");
+
+      // The tap is a user gesture, so request playback when enabling audio.
+      if (!nextMuted) sendYoutubeCommand("playVideo");
+      return nextMuted;
+    });
+  }, [sendYoutubeCommand]);
+
   const togglePlay = useCallback(() => {
-    setIsPlaying((prev) => !prev);
-  }, []);
+    setIsPlaying((previous) => {
+      const nextPlaying = !previous;
+      sendYoutubeCommand(nextPlaying ? "playVideo" : "pauseVideo");
+      return nextPlaying;
+    });
+  }, [sendYoutubeCommand]);
 
   /* ==========================================================
      FULLSCREEN
@@ -183,6 +211,16 @@ const Reels = () => {
 
     return () => observer.disconnect();
   }, [currentReel]);
+
+  useEffect(() => {
+    if (!iframeRef.current) return;
+    sendYoutubeCommand(isPlaying ? "playVideo" : "pauseVideo");
+  }, [isPlaying, currentReel, sendYoutubeCommand]);
+
+  useEffect(() => {
+    if (!iframeRef.current) return;
+    sendYoutubeCommand(muted ? "mute" : "unMute");
+  }, [muted, currentReel, sendYoutubeCommand]);
 
   /* ==========================================================
      KEYBOARD NAVIGATION
@@ -254,11 +292,7 @@ const Reels = () => {
     }, 550);
   };
 
-  const videoUrl = getYoutubeEmbedUrl({
-    video: current.video,
-    muted,
-    playing: isPlaying,
-  });
+  const videoUrl = getYoutubeEmbedUrl(current.video);
 
   return (
     <section
@@ -430,8 +464,6 @@ const Reels = () => {
               xl:h-[730px] xl:w-[410px]
               ${isTouching ? "scale-[0.985]" : ""}
             `}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
@@ -444,12 +476,18 @@ const Reels = () => {
               className="absolute inset-0 flex items-center justify-center bg-black"
             >
               <iframe
-                key={`${current.id}-${muted}-${isPlaying}`}
+                key={current.id}
+                ref={iframeRef}
                 src={videoUrl}
-                title={current.title}
+                title={`${current.title} video`}
                 className="h-full w-full border-0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                 allowFullScreen
+                onLoad={() => {
+                  sendYoutubeCommand("mute");
+                  if (isPlaying) sendYoutubeCommand("playVideo");
+                  else sendYoutubeCommand("pauseVideo");
+                }}
               />
             </div>
 
@@ -470,6 +508,19 @@ const Reels = () => {
                 {String(currentReel + 1).padStart(2, "0")} / {String(reelsData.length).padStart(2, "0")}
               </span>
             </div>
+
+            {/* Browsers require a user gesture before audible playback. */}
+            {muted && (
+              <button
+                type="button"
+                onClick={toggleMute}
+                className="absolute left-1/2 top-16 z-40 inline-flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/35 bg-black/60 px-3 py-2 text-[8px] font-semibold tracking-[0.16em] text-white shadow-lg backdrop-blur-md transition hover:bg-[#741522]"
+                aria-label="Tap to enable video sound"
+              >
+                <Volume2 size={13} />
+                TAP TO ENABLE SOUND
+              </button>
+            )}
 
             {/* paused indicator */}
             {!isPlaying && (
@@ -507,10 +558,10 @@ const Reels = () => {
             {/* controls */}
             <div
               className={`
-                absolute bottom-6 right-5 z-50 flex gap-1.5
+                absolute bottom-6 right-5 z-50 flex flex-wrap justify-end gap-1.5
                 transition-all duration-300
                 sm:bottom-7 sm:right-6
-                ${isHovered ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}
+                translate-y-0 opacity-100
               `}
             >
               <button
@@ -525,10 +576,16 @@ const Reels = () => {
               <button
                 type="button"
                 onClick={toggleMute}
-                aria-label={muted ? "Unmute reel" : "Mute reel"}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md transition-all hover:border-[#d4ad54] hover:bg-[#d4ad54] hover:text-[#3f1616]"
+                aria-label={muted ? "Turn video sound on" : "Mute video sound"}
+                aria-pressed={!muted}
+                className={`flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-3 text-[9px] font-semibold tracking-wide text-white backdrop-blur-md transition-all ${
+                  muted
+                    ? "border-[#d4ad54] bg-[#741522]/90 hover:bg-[#8d1d2c]"
+                    : "border-[#25D366] bg-[#126b43]/90 hover:bg-[#168653]"
+                }`}
               >
                 {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                <span>{muted ? "TAP FOR SOUND" : "SOUND ON"}</span>
               </button>
 
               <button

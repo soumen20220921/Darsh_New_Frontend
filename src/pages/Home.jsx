@@ -68,71 +68,11 @@ const categories = [
 ];
 
 /* =========================================================
-   FALLBACK PRODUCTS
-   Only used when API has no products.
-========================================================= */
-
-const fallbackProducts = [
-  {
-    id: "demo-1",
-    productName: "Emerald Kanjivaram",
-    category: "PURE MULBERRY SILK · KANCHIPURAM",
-    price: 18900,
-    image: "/IMG/saree.png",
-    badge: "BESTSELLER",
-    color: "red",
-  },
-  {
-    id: "demo-2",
-    productName: "Blush Chiffon Aari",
-    category: "SILK CHIFFON · LUCKNOW",
-    price: 7450,
-    image: "/IMG/saree.png",
-    badge: "NEW",
-    color: "white",
-  },
-  {
-    id: "demo-3",
-    productName: "Indigo Handloom",
-    category: "KHADI COTTON · BHUJ",
-    price: 4200,
-    image: "/IMG/home.png",
-    badge: "NEW",
-    color: "blue",
-  },
-  {
-    id: "demo-4",
-    productName: "Mustard Tussar",
-    category: "TUSSAR SILK · BHAGALPUR",
-    price: 9800,
-    image: "/IMG/saree.png",
-    color: "yellow",
-  },
-  {
-    id: "demo-5",
-    productName: "Ivory Kota Doria",
-    category: "KOTA COTTON SILK · KOTA",
-    price: 5300,
-    image: "/IMG/saree.png",
-    badge: "FESTIVE",
-    color: "white",
-  },
-  {
-    id: "demo-6",
-    productName: "Plum Bandhani",
-    category: "GAJI SILK · JAMNAGAR",
-    price: 11200,
-    image: "/IMG/all.png",
-    color: "red",
-  },
-];
-
-/* =========================================================
    LUXURY PRODUCT CARD
 ========================================================= */
 
 const getHomeProductImage = (product, url) => {
-  if (!product) return "/IMG/saree.png";
+  if (!product) return "";
 
   if (product?.images?.[0]) {
     const imageName = String(product.images[0]);
@@ -145,18 +85,12 @@ const getHomeProductImage = (product, url) => {
     product?.image ||
     product?.img ||
     product?.thumbnail ||
-    "/IMG/saree.png"
+    ""
   );
 };
 
 const getHomeProductId = (product) =>
   product?._id || product?.id || product?.productId || null;
-
-const getHomeProductName = (product) =>
-  product?.productName ||
-  product?.name ||
-  product?.title ||
-  "Handwoven Saree";
 
 const LuxuryProductCard = ({
   product,
@@ -173,7 +107,7 @@ const LuxuryProductCard = ({
   const name =
     product?.productName ||
     product?.name ||
-    "Handwoven Saree";
+    "Saree";
 
   const category =
     product?.fabric ||
@@ -225,11 +159,12 @@ const LuxuryProductCard = ({
         "
       >
         <DarshWishlistButton product={product} />
+        {image ? (
         <img
           src={image}
           alt={`${name} - Darsh Saree`}
           onError={(event) => {
-            event.currentTarget.src = "/IMG/saree.png";
+            event.currentTarget.style.display = "none";
           }}
           loading={
             index > 2
@@ -248,6 +183,9 @@ const LuxuryProductCard = ({
             group-hover:scale-[1.045]
           "
         />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-[#eee5d5] via-[#e4d5c1] to-[#d7c4ac]" aria-label="Product image unavailable" />
+        )}
 
         {/* Soft overlay */}
 
@@ -678,13 +616,9 @@ const ColorStories = ({ products, url }) => {
               "
             >
               <div className="relative aspect-[1.15] overflow-hidden bg-[#eee5d5]">
-                {color.product ? (
+                {color.product && getHomeProductImage(color.product, url) ? (
                   <img
-                    src={
-                      color.product?.images?.[0]
-                        ? `${url}/img/${color.product.images[0]}`
-                        : color.product?.image || "/IMG/saree.png"
-                    }
+                    src={getHomeProductImage(color.product, url)}
                     alt={`${color.label} sarees`}
                     loading="lazy"
                     className="
@@ -894,7 +828,7 @@ const DarshWishlistButton = ({
               product?.image ||
               product?.images?.[0] ||
               product?.img ||
-              "/IMG/placeholder.jpg",
+              "",
           },
         ];
 
@@ -1097,13 +1031,10 @@ const Home = () => {
      PRODUCTS
   ================================================= */
 
-  const products = useMemo(() => {
-    if (!allProduct?.length) {
-      return fallbackProducts;
-    }
-
-    return allProduct;
-  }, [allProduct]);
+  const products = useMemo(
+    () => (Array.isArray(allProduct) ? allProduct : []),
+    [allProduct]
+  );
 
 
 /* =================================================
@@ -1111,38 +1042,17 @@ const Home = () => {
   ================================================= */
 
   const newArrivals = useMemo(() => {
-    let items = [];
+    return products
+      .filter(Boolean)
+      .sort(
+        (a, b) =>
+          new Date(b?.createdAt || 0) -
+          new Date(a?.createdAt || 0)
+      )
+      .slice(0, 8);
+  }, [products]);
 
-    if (!allProduct?.length) {
-      items =
-        fallbackProducts.slice(0, 8);
-    } else {
-      items = [...allProduct]
-        .sort(
-          (a, b) =>
-            new Date(
-              b?.createdAt || 0
-            ) -
-            new Date(
-              a?.createdAt || 0
-            )
-        )
-        .slice(0, 8);
-    }
-
-    return items.map(
-      (product, index) => ({
-        ...product,
-        badge:
-          product?.badge ||
-          (index < 3
-            ? "NEW"
-            : undefined),
-      })
-    );
-  }, [allProduct]);
-
-  /* =================================================
+    /* =================================================
      HOT SALES
 
      API FIELD:
@@ -1174,26 +1084,7 @@ const Home = () => {
   const premiumSarees = useMemo(() => {
     const source = Array.isArray(allProduct)
       ? [...allProduct]
-      : [...fallbackProducts];
-
-
-   
-
-    const getPremiumText = (product) =>
-      [
-        product?.productName,
-        product?.name,
-        product?.title,
-        product?.fabric,
-        product?.description,
-        product?.shortDescription,
-        ...(Array.isArray(product?.tags)
-          ? product.tags
-          : []),
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
+      : [];
 
   
 
@@ -1237,7 +1128,7 @@ const Home = () => {
         badge:
           product?.badge || "PREMIUM",
       }));
-  }, [allProduct, fallbackProducts]);
+  }, [allProduct]);
   /* =================================================
      RESET INDICES
   ================================================= */
@@ -2479,7 +2370,7 @@ const Home = () => {
               {premiumSarees.map((product, index) => {
                 const id = product?._id || product?.id;
                 const image = getHomeProductImage(product, url);
-                const name = product?.productName || product?.name || "Premium Saree";
+                const name = product?.productName || product?.name || "Saree";
                 const price = Number(product?.price || 0);
 
                 return (
@@ -2491,15 +2382,19 @@ const Home = () => {
                   >
                     <div className="relative aspect-[0.82] overflow-hidden">
                       <DarshWishlistButton product={product} />
-                      <img
-                        src={image}
-                        alt={`${name} - Darsh Premium Saree`}
-                        onError={(event) => {
-                          event.currentTarget.src = "/IMG/saree.png";
-                        }}
-                        loading="lazy"
-                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 group-hover:scale-[1.05]"
-                      />
+                      {image ? (
+                        <img
+                          src={image}
+                          alt={`${name} - Darsh Premium Saree`}
+                          onError={(event) => {
+                            event.currentTarget.style.display = "none";
+                          }}
+                          loading="lazy"
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 group-hover:scale-[1.05]"
+                        />
+                      ) : (
+                        <div className="absolute inset-0 bg-gradient-to-br from-[#6b3434] via-[#4a1c1e] to-[#2b1012]" aria-label="Product image unavailable" />
+                      )}
                       <div className="absolute inset-0 bg-gradient-to-t from-[#210b0d]/90 via-transparent to-transparent" />
                       <span className="absolute flex flex-nowrap gap-1 left-2 top-2 border border-[#f1d78c]/45 bg-[#3f1616]/75 px-2 py-1 text-[6px] uppercase tracking-[0.18em] text-[#f5d98a] backdrop-blur-sm">
                         <Crown size={10} /> PREMIUM
@@ -2527,6 +2422,7 @@ const Home = () => {
       ========================================================= */}
 
 
+      {newArrivals.length > 0 && (
       <section
         className="
           relative
@@ -2932,6 +2828,7 @@ const Home = () => {
           "
         />
       </section>
+      )}
 
       {/* =========================================================
           HOT SALES
