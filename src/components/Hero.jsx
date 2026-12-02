@@ -12,7 +12,7 @@ import { useNavigate } from "react-router-dom";
 const carouselImages = [
   {
     id: 1,
-    src: "/IMG/about.jpeg",
+    src: "/IMG/p22.jpg",
     eyebrow: "HANDWOVEN · DIRECT",
     title: "From the weaver's",
     title2: "hands",
@@ -22,7 +22,7 @@ const carouselImages = [
   },
   {
     id: 2,
-    src: "/IMG/p22.jpg",
+    src: "/IMG/p11.jpg",
     eyebrow: "DARSH · NEW COLLECTION",
     title: "Woven with",
     title2: "tradition",
@@ -32,7 +32,7 @@ const carouselImages = [
   },
   {
     id: 3,
-    src: "/IMG/p31.jpeg",
+    src: "/IMG/p3.jpg",
     eyebrow: "THE DARSH EDIT",
     title: "Timeless",
     title2: "Indian",
@@ -40,16 +40,16 @@ const carouselImages = [
     description:
       "A carefully selected collection of textures, colours and stories from India's weaving traditions.",
   },
-  {
-    id: 4,
-    src: "/IMG/p34.jpeg",
-    eyebrow: "DARSH · NEW COLLECTION",
-    title: "Woven with",
-    title2: "tradition",
-    highlight: "made for today.",
-    description:
-      "Elegant sarees created for women who appreciate heritage, craftsmanship and effortless beauty.",
-  }
+  // {
+  //   id: 4,
+  //   src: "/IMG/p11.jpg",
+  //   eyebrow: "DARSH · NEW COLLECTION",
+  //   title: "Woven with",
+  //   title2: "tradition",
+  //   highlight: "made for today.",
+  //   description:
+  //     "Elegant sarees created for women who appreciate heritage, craftsmanship and effortless beauty.",
+  // }
 ];
 
 

@@ -1,44 +1,34 @@
-import React from "react";
+
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight,
   Sparkles,
-  Gift,
-  CalendarDays,
   Clock3,
+  CalendarDays,
+  ArrowRight,
 } from "lucide-react";
 import { motion } from "framer-motion";
 
 /* =========================================================
-   FESTIVAL BANNER DATA
+   DARSH NEW YEAR 2027 CONFIGURATION
 ========================================================= */
 
 const festivalBannerData = {
   // active: true,
 
-  // festival: "Rakshabandhan",
+  // festival: "New Year 2027",
 
-  // title: "Rakshabandhan Sale",
+  // image: "/IMG/2027.png",
 
-  // subtitle:
-  //   "Celebrate the beautiful bond of Rakhi with exclusive Darsh sarees.",
+  // route: "/new-year-sale",
 
-  // discount: "60% OFF",
+  // saleEndsAt: "2027-01-07T23:59:59+05:30",
 
-  // image: "/IMG/festival.png",
+  // festivalDate: "January 1, 2027",
 
-  // buttonText: "Shop 60% Sale",
+  // offerText: "NEW YEAR SPECIAL",
 
-  // route: "/festival-sale",
-
-  // /* Raksha Bandhan 2026 */
-  // festivalDate: "Friday, August 28, 2026",
-
-  // /* Shubh Muhurat */
-  // muhurat: "5:57 AM – 9:48 AM IST",
-
-  // /* Sale countdown deadline */
-  // saleEndsAt: "2026-08-28T23:59:59+05:30",
+  // buttonText: "Explore Collection",
 };
 
 /* =========================================================
@@ -47,9 +37,7 @@ const festivalBannerData = {
 
 const getCountdown = (targetDate) => {
   const target = new Date(targetDate).getTime();
-  const now = Date.now();
-
-  const difference = target - now;
+  const difference = target - Date.now();
 
   if (!Number.isFinite(target) || difference <= 0) {
     return {
@@ -61,84 +49,43 @@ const getCountdown = (targetDate) => {
     };
   }
 
-  const totalSeconds = Math.floor(difference / 1000);
+  const total = Math.floor(difference / 1000);
 
   return {
     expired: false,
-
-    days: Math.floor(
-      totalSeconds / (60 * 60 * 24)
-    ),
-
-    hours: Math.floor(
-      (totalSeconds % (60 * 60 * 24)) /
-        (60 * 60)
-    ),
-
-    minutes: Math.floor(
-      (totalSeconds % (60 * 60)) / 60
-    ),
-
-    seconds: totalSeconds % 60,
+    days: Math.floor(total / 86400),
+    hours: Math.floor((total % 86400) / 3600),
+    minutes: Math.floor((total % 3600) / 60),
+    seconds: total % 60,
   };
 };
 
 /* =========================================================
-   COUNTDOWN ITEM
+   COUNTDOWN BOX
 ========================================================= */
 
-const CountdownItem = ({ value, label }) => {
-  return (
-    <div className="flex items-center gap-1">
-      <div
-        className="
-          flex
-          min-w-[34px]
-          flex-col
-          items-center
-          justify-center
-          rounded-md
-          border
-          border-[#e7c979]/40
-          bg-black/15
-          px-1.5
-          py-1
-          backdrop-blur-sm
-          sm:min-w-[42px]
-          sm:px-2
-          sm:py-1.5
-        "
-      >
-        <span
-          className="
-            font-serif
-            text-[14px]
-            font-bold
-            leading-none
-            text-[#fff8ed]
-            sm:text-[17px]
-          "
-        >
-          {String(value).padStart(2, "0")}
-        </span>
+const CountdownBox = ({ value, label }) => (
+  <div className="
+    flex min-w-[35px] flex-col items-center
+    justify-center rounded-md border
+    border-[#d9b76b]/35 bg-[#351314]
+    px-2 py-1 sm:min-w-[45px] sm:py-1.5
+  ">
+    <span className="
+      font-serif text-sm font-bold leading-none
+      text-[#f6dfaa] sm:text-lg tabular-nums
+    ">
+      {String(value).padStart(2, "0")}
+    </span>
 
-        <span
-          className="
-            mt-1
-            text-[4px]
-            font-semibold
-            uppercase
-            tracking-[0.12em]
-            text-[#e5cfb0]
-            sm:text-[5px]
-          "
-        >
-          {label}
-        </span>
-      </div>
-    </div>
-  );
-};
+    <span className="
+      mt-1 text-[6px] uppercase tracking-wider
+      text-[#e7cfa6] sm:text-[7px]
+    ">
+      {label}
+    </span>
+  </div>
+);
 
 /* =========================================================
    FESTIVE BANNER
@@ -147,557 +94,351 @@ const CountdownItem = ({ value, label }) => {
 const FestiveBanner = ({
   data = festivalBannerData,
 }) => {
-  const [countdown, setCountdown] = React.useState(
-    () =>
-      getCountdown(
-        data?.saleEndsAt ||
-          festivalBannerData.saleEndsAt
-      )
+
+  const [countdown, setCountdown] = useState(() =>
+    getCountdown(data?.saleEndsAt)
   );
 
   /* -------------------------------------------------------
-     Live countdown
+     LIVE COUNTDOWN
   ------------------------------------------------------- */
 
-  React.useEffect(() => {
-    const target =
-      data?.saleEndsAt ||
-      festivalBannerData.saleEndsAt;
+  useEffect(() => {
+    if (!data?.saleEndsAt) return;
 
-    setCountdown(getCountdown(target));
-
-    const timer = window.setInterval(() => {
-      setCountdown(getCountdown(target));
-    }, 1000);
-
-    return () => {
-      window.clearInterval(timer);
+    const update = () => {
+      setCountdown(getCountdown(data.saleEndsAt));
     };
+
+    update();
+
+    const timer = window.setInterval(update, 1000);
+
+    return () => window.clearInterval(timer);
   }, [data?.saleEndsAt]);
 
   /* -------------------------------------------------------
-     Safety check
+     SAFETY CHECK
   ------------------------------------------------------- */
 
   if (
     !data ||
     data.active === false ||
     !data.image ||
-    !data.discount
+    !data.route
   ) {
     return null;
   }
 
-  const festival =
-    data.festival ||
-    "Rakshabandhan";
+  /* -------------------------------------------------------
+     NAVIGATION
+  ------------------------------------------------------- */
 
-  const festivalDate =
-    data.festivalDate ||
-    "Friday, August 28, 2026";
-
-  const muhurat =
-    data.muhurat ||
-    "5:57 AM – 9:48 AM IST";
+  const handleNavigation = () => {
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "smooth",
+    });
+  };
 
   return (
-    <section
-      className="
-        relative
-        overflow-hidden
-        border-b
-        border-[#741522]/10
-        bg-[#f8f4eb]
-        px-3
-        py-3
-        sm:px-5
-        sm:py-5
-      "
-    >
-      <div className="mx-auto w-full max-w-[1400px]">
+    <section className="
+      relative w-full overflow-hidden
+      bg-[#f8f5ed]
+      px-2 py-3
+      sm:px-4 sm:py-5
+      lg:px-6 lg:py-7
+    ">
+
+      <div className="
+        mx-auto w-full max-w-[1450px]
+      ">
+
+        {/* =================================================
+            MAIN BANNER CARD
+        ================================================= */}
+
         <Link
-          to={data.route || "/festival-sale"}
-          onClick={() => {
-            window.scrollTo({
-              top: 0,
-              left: 0,
-              behavior: "smooth",
-            });
-          }}
+          to={data.route}
+          onClick={handleNavigation}
+          aria-label="Explore Darsh New Year 2027 collection"
           className="
-            group
-            relative
-            block
-            overflow-hidden
-            rounded-[14px]
-            border
-            border-[#741522]/15
-            bg-[#3f1616]
-            shadow-[0_14px_45px_rgba(63,22,22,.14)]
+            group relative block overflow-hidden
+            rounded-xl border border-[#c5a45d]/45
+            bg-[#351314]
+            shadow-[0_8px_30px_rgba(53,19,20,0.12)]
+            sm:rounded-2xl
+            sm:shadow-[0_16px_45px_rgba(53,19,20,0.16)]
           "
         >
-          {/* =================================================
-              DECORATIVE GLOW
-          ================================================= */}
 
-          <div
-            className="
-              pointer-events-none
-              absolute
-              -left-20
-              -top-20
-              h-48
-              w-48
-              rounded-full
-              bg-[#e7c979]/20
-              blur-3xl
-            "
-          />
+          {/* TOP DECORATIVE LINE */}
 
-          <div
-            className="
-              pointer-events-none
-              absolute
-              -bottom-24
-              -right-20
-              h-56
-              w-56
-              rounded-full
-              bg-[#b53b46]/25
-              blur-3xl
-            "
-          />
+          <div className="
+            absolute left-0 right-0 top-0 z-20
+            h-[2px]
+            bg-gradient-to-r
+            from-transparent via-[#e8c779]
+            to-transparent
+          " />
 
           {/* =================================================
-              ANIMATED SHIMMER
+              BANNER IMAGE
           ================================================= */}
 
-          <motion.div
-            initial={{ x: "-120%" }}
-            animate={{ x: "120%" }}
-            transition={{
-              duration: 4.5,
-              repeat: Infinity,
-              repeatDelay: 3,
-              ease: "easeInOut",
-            }}
-            className="
-              pointer-events-none
-              absolute
-              inset-y-0
-              z-30
-              w-[20%]
-              skew-x-[-20deg]
-              bg-gradient-to-r
-              from-transparent
-              via-white/10
-              to-transparent
-            "
-          />
+          <div className="
+            relative w-full overflow-hidden
+            bg-[#351314]
+          ">
 
-          {/* =================================================
-              MAIN GRID
-          ================================================= */}
-
-          <div
-            className="
-              relative
-              grid
-              min-h-[245px]
-              grid-cols-2
-              sm:min-h-[265px]
-              lg:min-h-[300px]
-              lg:grid-cols-[1.05fr_.95fr]
-            "
-          >
-            {/* =================================================
-                LEFT CONTENT
-            ================================================= */}
-
-            <div
+            <motion.img
+              src={data.image}
+              alt="DARSH New Year 2027 Special - Blue Saree Collection"
+              loading="lazy"
+              initial={{ scale: 1.01 }}
+              whileHover={{ scale: 1.025 }}
+              transition={{ duration: 0.8 }}
               className="
-                relative
-                z-20
-                flex
-                flex-col
-                justify-center
-                px-5
-                py-7
-                sm:px-8
-                sm:py-9
-                lg:px-12
-                lg:py-10
+                block h-auto w-full
+                object-contain
+                transition-transform
+                duration-700
               "
-            >
-              {/* Festival label */}
+              onError={(event) => {
+                event.currentTarget.style.opacity = "0";
+              }}
+            />
 
-              <div className="mb-2 flex items-center gap-2">
-                <motion.span
-                  animate={{
-                    rotate: [0, 8, -8, 0],
-                    scale: [1, 1.08, 1],
-                  }}
-                  transition={{
-                    duration: 2.2,
-                    repeat: Infinity,
-                  }}
-                >
-                  <Gift
-                    size={14}
-                    className="text-[#e7c979]"
-                  />
-                </motion.span>
+            {/* SUBTLE IMAGE SHIMMER */}
 
-                <span
-                  className="
-                    text-[7px]
-                    font-medium
-                    uppercase
-                    tracking-[0.32em]
-                    text-[#e5cfb0]
-                    sm:text-[8px]
-                  "
-                >
-                  {festival} Special
-                </span>
-              </div>
-
-              {/* Title */}
-
-              <h2
-                className="
-                  max-w-[620px]
-                  font-serif
-                  text-[29px]
-                  leading-[0.95]
-                  text-[#fff8ed]
-                  sm:text-[38px]
-                  lg:text-[46px]
-                  xl:text-[52px]
-                "
-              >
-                {data.title}
-              </h2>
-
-              {/* Subtitle */}
-
-              <p
-                className="
-                  mt-2
-                  max-w-[500px]
-                  text-[8px]
-                  leading-4
-                  text-[#dfcfc0]
-                  sm:text-[10px]
-                  sm:leading-5
-                "
-              >
-                {data.subtitle}
-              </p>
-
-              {/* =================================================
-                  COUNTDOWN
-              ================================================= */}
-
-              <div className="mt-4 sm:mt-5">
-                <p
-                  className="
-                    mb-1.5
-                    text-[5px]
-                    font-semibold
-                    uppercase
-                    tracking-[0.2em]
-                    text-[#e5cfb0]
-                    sm:text-[6px]
-                  "
-                >
-                  Sale Ends In
-                </p>
-
-                {countdown.expired ? (
-                  <div
-                    className="
-                      inline-flex
-                      items-center
-                      gap-2
-                      rounded-full
-                      bg-[#e7c979]
-                      px-4
-                      py-2
-                      text-[7px]
-                      font-bold
-                      uppercase
-                      tracking-[0.12em]
-                      text-[#3f1616]
-                    "
-                  >
-                    <Sparkles size={11} />
-                    Festival Sale Ended
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    <CountdownItem
-                      value={countdown.days}
-                      label="Days"
-                    />
-
-                    <span className="mb-3 text-[#e7c979]">
-                      :
-                    </span>
-
-                    <CountdownItem
-                      value={countdown.hours}
-                      label="Hours"
-                    />
-
-                    <span className="mb-3 text-[#e7c979]">
-                      :
-                    </span>
-
-                    <CountdownItem
-                      value={countdown.minutes}
-                      label="Min"
-                    />
-
-                    <span className="mb-3 text-[#e7c979]">
-                      :
-                    </span>
-
-                    <CountdownItem
-                      value={countdown.seconds}
-                      label="Sec"
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* =================================================
-                  OFFER + CTA
-              ================================================= */}
-
-              <div
-                className="
-                  mt-4
-                  flex
-                  flex-wrap
-                  items-center
-                  gap-3
-                  sm:mt-5
-                "
-              >
-                <motion.span
-                  animate={{
-                    scale: [1, 1.04, 1],
-                  }}
-                  transition={{
-                    duration: 1.8,
-                    repeat: Infinity,
-                  }}
-                  className="
-                    inline-flex
-                    items-center
-                    gap-2
-                    rounded-full
-                    bg-[#e7c979]
-                    px-4
-                    py-2
-                    text-[8px]
-                    font-bold
-                    tracking-[0.16em]
-                    text-[#3f1616]
-                    sm:px-5
-                    sm:py-2.5
-                    sm:text-[9px]
-                  "
-                >
-                  <Sparkles size={11} />
-                  {data.discount}
-                </motion.span>
-
-                <span
-                  className="
-                    inline-flex
-                    items-center
-                    gap-2
-                    text-[7px]
-                    uppercase
-                    tracking-[0.22em]
-                    text-[#f5e6d2]
-                    sm:text-[8px]
-                  "
-                >
-                  {data.buttonText || "Shop now"}
-
-                  <ArrowRight
-                    size={13}
-                    className="
-                      transition-transform
-                      duration-300
-                      group-hover:translate-x-1
-                    "
-                  />
-                </span>
-              </div>
-            </div>
-
-            {/* =================================================
-                RIGHT IMAGE
-            ================================================= */}
-
-            <div
+            <motion.div
+              initial={{ x: "-120%" }}
+              animate={{ x: "120%" }}
+              transition={{
+                duration: 5,
+                repeat: Infinity,
+                repeatDelay: 4,
+                ease: "easeInOut",
+              }}
               className="
-                relative
-                min-h-[145px]
-                overflow-hidden
-                sm:min-h-[175px]
-                lg:min-h-0
+                pointer-events-none absolute
+                inset-y-0 z-10 w-[15%]
+                skew-x-[-20deg]
+                bg-gradient-to-r
+                from-transparent via-white/10
+                to-transparent
               "
-            >
-              <img
-                src={data.image}
-                alt={`${festival} sale at Darsh`}
-                className="
-                  absolute
-                  inset-0
-                  h-full
-                  w-full
-                  object-cover
-                  object-center
-                  transition-transform
-                  duration-[1400ms]
-                  ease-out
-                  group-hover:scale-[1.035]
-                "
-                onError={(event) => {
-                  event.currentTarget.style.display =
-                    "none";
-                }}
-              />
+            />
 
-              {/* Image overlay */}
+            {/* GOLD IMAGE BORDER */}
 
-              <div
-                className="
-                  absolute
-                  inset-0
-                  bg-gradient-to-t
-                  from-[#3f1616]/55
-                  via-transparent
-                  to-transparent
-                  lg:bg-gradient-to-r
-                  lg:from-[#3f1616]
-                  lg:via-[#3f1616]/15
-                  lg:to-transparent
-                "
-              />
+            <div className="
+              pointer-events-none absolute inset-1
+              rounded-lg border border-[#e8c779]/20
+              sm:inset-2 sm:rounded-xl
+            " />
 
-              {/* Image side label */}
-
-              <div
-                className="
-                  absolute
-                  bottom-4
-                  right-4
-                  rounded-lg
-                  border
-                  border-white/20
-                  bg-black/20
-                  px-3
-                  py-2
-                  text-right
-                  backdrop-blur-md
-                  sm:bottom-5
-                  sm:right-5
-                "
-              >
-                <p
-                  className="
-                    text-[5px]
-                    uppercase
-                    tracking-[0.18em]
-                    text-[#e7c979]
-                  "
-                >
-                  Limited Festival Edit
-                </p>
-
-                <p
-                  className="
-                    mt-0.5
-                    text-[7px]
-                    font-semibold
-                    text-white
-                  "
-                >
-                  Darsh Handlooms
-                </p>
-              </div>
-            </div>
           </div>
 
           {/* =================================================
               BOTTOM INFORMATION BAR
           ================================================= */}
 
-          <div
-            className="
-              relative
-              z-30
-              flex
-              flex-wrap
-              items-center
-              justify-center
-              gap-x-4
-              gap-y-1
-              border-t
-              border-[#e7c979]/20
-              bg-black/10
-              px-4
-              py-2
-              text-center
-              sm:justify-between
-              sm:px-6
-            "
-          >
-            <span
-              className="
-                text-[5px]
-                uppercase
-                tracking-[0.16em]
-                text-[#e5cfb0]
-                sm:text-[6px]
-              "
-            >
-              Raksha Bandhan • August 28, 2026
-            </span>
+          <div className="
+            relative z-20
+            flex flex-wrap items-center
+            justify-between gap-2
+            border-t border-[#e8c779]/25
+            bg-[#351314]
+            px-3 py-2.5
+            sm:px-5 sm:py-3
+            lg:px-7 lg:py-3.5
+          ">
 
-            <span
-              className="
-                text-[5px]
-                uppercase
-                tracking-[0.16em]
-                text-[#e5cfb0]
-                sm:text-[6px]
-              "
-            >
-              Shubh Muhurat: 5:57 AM – 9:48 AM IST
-            </span>
+            {/* LEFT INFORMATION */}
 
-            <span
-              className="
-                text-[5px]
-                font-semibold
-                uppercase
-                tracking-[0.16em]
-                text-[#e7c979]
-                sm:text-[6px]
-              "
-            >
-              60% OFF & Above
-            </span>
+            <div className="
+              flex items-center gap-2
+              sm:gap-3
+            ">
+
+              <div className="
+                flex h-7 w-7 items-center
+                justify-center rounded-full
+                border border-[#d9b76b]/35
+                bg-[#e8c779]/10
+                sm:h-9 sm:w-9
+              ">
+                <Sparkles
+                  size={13}
+                  className="text-[#e8c779] sm:w-4"
+                />
+              </div>
+
+              <div>
+
+                <p className="
+                  text-[8px] font-bold
+                  uppercase tracking-[0.16em]
+                  text-[#e8c779]
+                  sm:text-[10px]
+                ">
+                  {data.offerText || "NEW YEAR SPECIAL"}
+                </p>
+
+                <p className="
+                  mt-0.5 text-[7px]
+                  text-[#e8d8bf]
+                  sm:text-[9px]
+                ">
+                  Celebrate in timeless elegance
+                </p>
+
+              </div>
+
+            </div>
+
+            {/* CENTER COUNTDOWN - DESKTOP */}
+
+            <div className="
+              hidden items-center gap-2
+              lg:flex
+            ">
+
+              <Clock3
+                size={14}
+                className="text-[#e8c779]"
+              />
+
+              <span className="
+                text-[9px] font-semibold
+                uppercase tracking-wider
+                text-[#e8d8bf]
+              ">
+                {countdown.expired
+                  ? "Celebration Ended"
+                  : "Sale Ends In"}
+              </span>
+
+              {!countdown.expired && (
+                <div className="ml-1 flex items-center gap-1">
+
+                  <CountdownBox
+                    value={countdown.days}
+                    label="Days"
+                  />
+
+                  <CountdownBox
+                    value={countdown.hours}
+                    label="Hours"
+                  />
+
+                  <CountdownBox
+                    value={countdown.minutes}
+                    label="Min"
+                  />
+
+                  <CountdownBox
+                    value={countdown.seconds}
+                    label="Sec"
+                  />
+
+                </div>
+              )}
+
+            </div>
+
+            {/* RIGHT CTA */}
+
+            <div className="
+              flex items-center gap-2
+              rounded-full
+              bg-gradient-to-r
+              from-[#f2d996] to-[#c9a451]
+              px-3 py-2
+              text-[8px] font-bold
+              uppercase tracking-wider
+              text-[#351314]
+              transition-all duration-300
+              group-hover:shadow-[0_0_18px_rgba(232,199,121,0.3)]
+              sm:px-5 sm:py-2.5
+              sm:text-[9px]
+            ">
+
+              {data.buttonText || "Explore Collection"}
+
+              <ArrowRight
+                size={12}
+                className="
+                  transition-transform
+                  group-hover:translate-x-1
+                "
+              />
+
+            </div>
+
           </div>
+
         </Link>
+
+        {/* =================================================
+            MOBILE COUNTDOWN
+        ================================================= */}
+
+        <div className="
+          mt-2 flex items-center
+          justify-center gap-2
+          rounded-lg border border-[#d7c49b]/40
+          bg-white px-2 py-2
+          lg:hidden
+        ">
+
+          <Clock3
+            size={11}
+            className="shrink-0 text-[#8b6427]"
+          />
+
+          <span className="
+            text-[8px] font-semibold
+            uppercase tracking-wider
+            text-[#67452c]
+          ">
+            {countdown.expired
+              ? "Celebration Ended"
+              : "Sale Ends"}
+          </span>
+
+          {!countdown.expired && (
+            <div className="flex items-center gap-1">
+
+              <CountdownBox
+                value={countdown.days}
+                label="D"
+              />
+
+              <CountdownBox
+                value={countdown.hours}
+                label="H"
+              />
+
+              <CountdownBox
+                value={countdown.minutes}
+                label="M"
+              />
+
+              <CountdownBox
+                value={countdown.seconds}
+                label="S"
+              />
+
+            </div>
+          )}
+
+        </div>
+
       </div>
+
     </section>
   );
 };
